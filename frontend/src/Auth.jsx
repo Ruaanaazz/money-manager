@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowRight, Check, Landmark, MailCheck } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from './api';
@@ -8,7 +8,7 @@ export function Brand() {
   return <span className="brand"><span className="brand-mark"><Landmark size={20} strokeWidth={1.7} /></span>Money Manager</span>;
 }
 
-export default function Auth({ mode, signIn }) {
+export default function Auth({ mode, signIn, loadOverview }) {
   const navigate = useNavigate();
   const register = mode === 'register';
   const activate = mode === 'activate';
@@ -16,8 +16,25 @@ export default function Auth({ mode, signIn }) {
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
   const [token] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('token'));
+  const [slow, setSlow] = useState(false);
+
+  useEffect(() => {
+    if (!loadOverview) return;
+    const controller = new AbortController();
+    api('/actuator/health', { guest: true, signal: controller.signal }).catch(() => {});
+    loadOverview().catch(() => {});
+    return () => controller.abort();
+  }, [loadOverview]);
+
+  useEffect(() => {
+    if (!busy) return;
+    const timer = setTimeout(() => setSlow(true), 4000);
+    return () => clearTimeout(timer);
+  }, [busy]);
+
   async function submit(event) {
     event.preventDefault();
+    setSlow(false);
     setBusy(true);
     setError(null);
     const fields = Object.fromEntries(new FormData(event.currentTarget));
@@ -75,8 +92,11 @@ export default function Auth({ mode, signIn }) {
           {activate && !token && <div className="alert" role="alert">This activation link is missing its token.</div>}
           {error && <div className="alert" role="alert">{error.message}</div>}
           <button className="button primary wide" disabled={busy || (activate && !token)}>
-            {busy ? 'Please wait…' : activate ? 'Activate account' : register ? 'Create account' : 'Sign in'} <ArrowRight size={17} />
+            {busy ? (loadOverview ? 'Signing in…' : 'Please wait…') : activate ? 'Activate account' : register ? 'Create account' : 'Sign in'} <ArrowRight size={17} />
           </button>
+          {busy && slow && loadOverview && <small role="status">
+            The server may be waking up after being idle. Keep this page open while sign-in finishes.
+          </small>}
         </form>
         <p className="auth-switch">{activate ? <Link to="/register">Request an activation link</Link> : register ?
           <>Already registered? <Link to="/login">Sign in</Link></> : <>New to Money Manager? <Link to="/register">Create an account</Link></>}</p>

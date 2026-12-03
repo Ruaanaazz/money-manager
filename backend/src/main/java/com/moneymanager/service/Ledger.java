@@ -8,6 +8,7 @@ import jakarta.persistence.criteria.Predicate;
 import java.math.*;
 import java.time.*;
 import java.util.*;
+import org.hibernate.Hibernate;
 import org.springframework.data.domain.*;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
@@ -74,7 +75,10 @@ public class Ledger {
     public EntryView saveEntry(long owner, Long id, EntryInput input) {
         Entry entry = id == null ? new Entry() : entry(owner, id);
         Category category = category(owner, input.categoryId());
-        if (category.kind != input.kind()) throw error(HttpStatus.BAD_REQUEST, "Choose a category with the same type.");
+        if (category.kind != input.kind()) {
+            throw error(HttpStatus.BAD_REQUEST, "Choose an " + (input.kind() == INCOME ? "income" : "expense")
+                + " category for this transaction.");
+        }
         entry.ownerId = owner;
         entry.category = category;
         entry.kind = input.kind();
@@ -161,13 +165,15 @@ public class Ledger {
     }
 
     private Category category(long owner, long id) {
-        return categories.findByIdAndOwnerId(id, owner).orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Category not found."));
+        Category category = categories.findByIdAndOwnerId(id, owner)
+            .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Category not found."));
+        return (Category) Hibernate.unproxy(category);
     }
 
     private CategoryView view(Category category) { return new CategoryView(category.id, category.name, category.kind); }
 
     private EntryView view(Entry entry) {
-        Category loaded = (Category) org.hibernate.Hibernate.unproxy(entry.category);
+        Category loaded = (Category) Hibernate.unproxy(entry.category);
         return new EntryView(entry.id, entry.title, entry.kind, view(loaded), entry.amount, entry.bookedOn, entry.note);
     }
 

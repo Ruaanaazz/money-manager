@@ -64,6 +64,34 @@ class ApiTest {
         http.perform(delete("/categories/" + id).header("Authorization", alice)).andExpect(status().isNoContent());
     }
 
+    @Test
+    void updatesDescriptionWithoutChangingIncomeCategory() throws Exception {
+        String token = register("editor@example.com");
+        var salary = http.perform(post("/categories").header("Authorization", token)
+            .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(Map.of("name", "Salary", "kind", "INCOME"))))
+            .andExpect(status().isCreated()).andReturn();
+        long categoryId = read(salary).path("id").asLong();
+        var entry = new java.util.HashMap<String, Object>(Map.of(
+            "title", "1st month", "kind", "INCOME", "categoryId", categoryId, "amount", "35000", "date", "2026-12-03"));
+        var created = http.perform(post("/transactions").header("Authorization", token)
+            .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(entry)))
+            .andExpect(status().isCreated()).andReturn();
+        String path = "/transactions/" + read(created).path("id").asLong();
+
+        entry.put("title", "First month salary");
+        http.perform(put(path).header("Authorization", token)
+            .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(entry)))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.title").value("First month salary"))
+            .andExpect(jsonPath("$.category.id").value(categoryId));
+        http.perform(get(path).header("Authorization", token))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.title").value("First month salary"));
+
+        entry.put("kind", "EXPENSE");
+        http.perform(put(path).header("Authorization", token)
+            .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(entry)))
+            .andExpect(status().isBadRequest());
+    }
+
     private String register(String email) throws Exception {
         var credentials = Map.of("email", email, "password", "test-only-strong-password");
         var registration = http.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON)

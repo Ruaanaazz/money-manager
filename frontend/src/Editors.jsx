@@ -37,6 +37,8 @@ export function Editor({ type, item, close, saved }) {
   return <Drawer title={(item ? 'Edit ' : 'Add ') + name} close={close}>
     <form className="stack" onSubmit={submit}>
       <Field label={category ? 'Category name' : 'Description'} name={category ? 'name' : 'title'} required
+        hint={category ? 'A group for similar transactions, such as Groceries or Salary.' :
+          'A short name for this entry, such as December salary or Weekly groceries.'}
         defaultValue={category ? item?.name : item?.title} maxLength={category ? 60 : 120} errors={error?.fields} />
       <Field label="Type" name="kind">
         <select name="kind" value={kind} onChange={(event) => { setKind(event.target.value); setCategoryId(''); }}>
@@ -45,7 +47,8 @@ export function Editor({ type, item, close, saved }) {
       </Field>
       {!category && <>
         <Data state={categories}>{() => <>
-          <Field label="Category" name="categoryId" errors={error?.fields}>
+          <Field label="Category" name="categoryId" errors={error?.fields}
+            hint="The group this entry belongs to. The list shows categories for the selected type.">
           <select name="categoryId" required value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
             <option value="">Choose a category</option>{matching.map((value) => <option key={value.id} value={value.id}>{value.name}</option>)}
           </select>

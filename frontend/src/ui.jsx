@@ -42,15 +42,16 @@ export function Data({ state, children }) {
   return children(state.data);
 }
 
-export function Field({ label, name, errors, children, ...props }) {
+export function Field({ label, name, errors, children, hint, ...props }) {
   const error = errors?.[name];
   const id = useId();
   const control = {
-    id, name, 'aria-invalid': Boolean(error), 'aria-describedby': error ? id + '-error' : undefined,
+    id, name, 'aria-invalid': Boolean(error), 'aria-describedby': [hint && id + '-hint', error && id + '-error'].filter(Boolean).join(' ') || undefined,
   };
   return <div className="field">
     <label htmlFor={id}>{label}</label>
     {children ? cloneElement(children, control) : <input {...control} {...props} />}
+    {hint && <small id={id + '-hint'}>{hint}</small>}
     {error && <small className="field-error" id={id + '-error'}>{error}</small>}
   </div>;
 }

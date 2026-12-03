@@ -12,7 +12,8 @@ import { getToken, setToken } from './api';
 import '@fontsource-variable/inter';
 import './styles.css';
 
-const Overview = lazy(() => import('./Overview'));
+const loadOverview = () => import('./Overview');
+const Overview = lazy(loadOverview);
 
 const navigation = [
   ['/overview', 'Overview', LayoutDashboard],
@@ -116,7 +117,7 @@ function App() {
   return <Routes>
     <Route path="/" element={<Landing />} />
     <Route path="/activate" element={<Auth key="activate" mode="activate" />} />
-    <Route path="/login" element={token ? <Navigate replace to="/overview" /> : <Auth key="login" mode="login" signIn={signIn} />} />
+    <Route path="/login" element={token ? <Navigate replace to="/overview" /> : <Auth key="login" mode="login" signIn={signIn} loadOverview={loadOverview} />} />
     <Route path="/register" element={token ? <Navigate replace to="/overview" /> : <Auth key="register" mode="register" />} />
     <Route path="*" element={!token ? <Navigate replace to="/login" /> : profile ?
       <Workspace signOut={signOut} profile={profile} update={setProfile} /> : <Restore setProfile={setProfile} />} />
