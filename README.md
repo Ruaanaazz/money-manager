@@ -4,6 +4,8 @@ Money Manager is a full-stack personal finance app for tracking income, expenses
 
 **[Live Demo](https://money-manager-hjue.netlify.app/)** · [Architecture](docs/architecture.md) · [API Reference](docs/api.md) · [Deployment Guide](docs/deployment.md)
 
+![Money Manager dashboard showing monthly totals, cash flow, and spending by category](docs/images/dashboard.png)
+
 ## Try the live app
 
 1. Create an account with an email address you can check.
@@ -50,6 +52,7 @@ flowchart LR
 The backend separates HTTP handling, business rules, and database queries into controllers, services, and repositories. For example, creating a transaction starts with a form in React. The API checks the signed-in account, verifies that the category belongs to that account and matches the transaction type, then saves the record. PostgreSQL constraints also enforce the category relationship.
 
 Passwords are hashed with BCrypt. Spring Security verifies signed JWTs on protected API requests. The backend uses the authenticated account ID when looking up private records. Flyway applies versioned database migrations on startup.
+
 
 ## Run locally
 
